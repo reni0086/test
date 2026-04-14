@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+
+{% block title %}预警列表{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-bell"></i> 预警中心</h2>
+</div>
+
+<form method="get" class="filter-bar">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-2">
+            <label class="form-label small">状态</label>
+            <select name="status" class="form-select">
+                <option value="">全部</option>
+                <option value="new" {% if status_filter == 'new' %}selected{% endif %}>新建</option>
+                <option value="acknowledged" {% if status_filter == 'acknowledged' %}selected{% endif %}>已确认</option>
+                <option value="investigating" {% if status_filter == 'investigating' %}selected{% endif %}>调查中</option>
+                <option value="resolved" {% if status_filter == 'resolved' %}selected{% endif %}>已解决</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">严重级别</label>
+            <select name="severity" class="form-select">
+                <option value="">全部</option>
+                <option value="critical" {% if severity_filter == 'critical' %}selected{% endif %}>危急</option>
+                <option value="high" {% if severity_filter == 'high' %}selected{% endif %}>高危</option>
+                <option value="medium" {% if severity_filter == 'medium' %}selected{% endif %}>中危</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary w-100"><i class="bi bi-search"></i> 筛选</button>
+        </div>
+        <div class="col-md-2">
+            <a href="{% url 'detection:alert_list' %}" class="btn btn-outline-secondary w-100">重置</a>
+        </div>
+    </div>
+</form>
+
+<div class="row g-3 mb-4">
+    {% if page_obj %}
+    {% for alert in page_obj %}
+    <div class="col-lg-6">
+        <div class="card {% if alert.severity == 'critical' %}border-danger{% elif alert.severity == 'high' %}border-warning{% endif %}">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div>
+                    <span class="badge severity-{{ alert.severity }} me-2">{{ alert.get_severity_display }}</span>
+                    <strong>{{ alert.title|truncatechars:50 }}</strong>
+                </div>
+                <span class="badge bg-{% if alert.status == 'new' %}warning text-dark{% elif alert.status == 'resolved' %}success{% else %}info{% endif %}">
+                    {{ alert.get_status_display }}
+                </span>
+            </div>
+            <div class="card-body">
+                {% if alert.description %}
+                <p class="small text-muted mb-2">{{ alert.description|truncatechars:100 }}</p>
+                {% endif %}
+                <div class="d-flex justify-content-between align-items-center">
+                    <small class="text-muted">
+                        <i class="bi bi-clock"></i> {{ alert.created_at|date:"Y-m-d H:i" }}
+                    </small>
+                    <form method="post" action="{% url 'detection:alert_update_status' alert.id %}" class="d-flex gap-2">
+                        {% csrf_token %}
+                        <select name="status" class="form-select form-select-sm" style="width:140px">
+                            <option value="acknowledged" {% if alert.status == 'acknowledged' %}selected{% endif %}>已确认</option>
+                            <option value="investigating" {% if alert.status == 'investigating' %}selected{% endif %}>调查中</option>
+                            <option value="resolved" {% if alert.status == 'resolved' %}selected{% endif %}>已解决</option>
+                            <option value="false_positive" {% if alert.status == 'false_positive' %}selected{% endif %}>误报</option>
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-check"></i> 更新
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="col-12">
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-bell-slash" style="font-size: 3rem;"></i>
+            <p class="mt-2">暂无预警</p>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+{% if page_obj.has_other_pages %}
+<nav>
+    <ul class="pagination pagination-sm justify-content-center">
+        {% if page_obj.has_previous %}
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">‹</a></li>
+        {% endif %}
+        <li class="page-item active"><span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+        {% if page_obj.has_next %}
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">›</a></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}

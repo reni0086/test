@@ -1,0 +1,220 @@
+{% extends 'base.html' %}
+
+{% block title %}流详情 #{{ flow.id }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <a href="{% url 'traffic:flow_list' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> 返回流列表
+    </a>
+    <h2 class="mb-0"><i class="bi bi-diagram-3"></i> 流详情 #{{ flow.id }}</h2>
+</div>
+
+<div class="row g-3">
+    <!-- 基本信息 -->
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 基本信息
+            </div>
+            <div class="card-body">
+                <table class="table table-sm mb-0">
+                    <tr>
+                        <td class="text-muted">流键</td>
+                        <td><code>{{ flow.flow_key }}</code></td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">源地址</td>
+                        <td>{{ flow.src_ip }}{% if flow.src_port %}:{{ flow.src_port }}{% endif %}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">目标地址</td>
+                        <td>{{ flow.dst_ip }}{% if flow.dst_port %}:{{ flow.dst_port }}{% endif %}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">协议</td>
+                        <td><span class="badge bg-info">{{ flow.proto }}</span></td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">标签</td>
+                        <td>
+                            {% if flow.is_detected %}
+                            <span class="badge bg-danger">可疑</span>
+                            {% else %}
+                            <span class="badge bg-secondary">正常</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">入库时间</td>
+                        <td><small>{{ flow.start_time|date:"Y-m-d H:i:s" }}</small></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 时间信息 -->
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-clock"></i> 时间信息
+            </div>
+            <div class="card-body">
+                <table class="table table-sm mb-0">
+                    <tr>
+                        <td class="text-muted">开始时间</td>
+                        <td>{{ flow.start_time|date:"Y-m-d H:i:s" }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">结束时间</td>
+                        <td>{{ flow.end_time|date:"Y-m-d H:i:s" }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">持续时间</td>
+                        <td>{{ flow.duration|floatformat:3 }} 秒</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 包/字节统计 -->
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-bar-chart"></i> 包/字节统计
+            </div>
+            <div class="card-body">
+                <table class="table table-sm mb-0">
+                    <tr>
+                        <td class="text-muted">总包数</td>
+                        <td><strong>{{ flow.packet_count }}</strong></td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">总字节数</td>
+                        <td>{{ flow.total_byte_count|filesizeformat }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">上行包数</td>
+                        <td class="text-success"><strong>{{ flow.fwd_pkt_count|default:0 }}</strong></td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">下行包数</td>
+                        <td class="text-primary"><strong>{{ flow.bwd_pkt_count|default:0 }}</strong></td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">上行字节</td>
+                        <td>{{ flow.fwd_byte_count|default:0|filesizeformat }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">下行字节</td>
+                        <td>{{ flow.bwd_byte_count|default:0|filesizeformat }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">下行/上行比</td>
+                        <td>{{ flow.down_up_ratio|floatformat:2 }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">流字节速率</td>
+                        <td>{{ flow.flow_byps|floatformat:2 }} B/s</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">流包速率</td>
+                        <td>{{ flow.flow_pps|floatformat:2 }} p/s</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 包长统计 -->
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-rulers"></i> 包长统计
+            </div>
+            <div class="card-body">
+                <table class="table table-sm mb-0">
+                    <tr>
+                        <td class="text-muted">最小长度</td>
+                        <td>{{ flow.pkt_len_min }} B</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">最大长度</td>
+                        <td>{{ flow.pkt_len_max }} B</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">总包长</td>
+                        <td>{{ flow.pkt_len_total|filesizeformat }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">上行均值</td>
+                        <td>{{ flow.fwd_pkt_len_mean|floatformat:2 }} B</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">下行均值</td>
+                        <td>{{ flow.bwd_pkt_len_mean|floatformat:2 }} B</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TCP 标志统计 -->
+    {% if flow.proto == 'TCP' %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-flag"></i> TCP 标志统计
+            </div>
+            <div class="card-body">
+                <table class="table table-sm mb-0">
+                    <tr>
+                        <td class="text-muted">SYN</td>
+                        <td>{{ flow.tcp_syn_count|default:0 }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">ACK</td>
+                        <td>{{ flow.tcp_ack_count|default:0 }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">FIN</td>
+                        <td>{{ flow.tcp_fin_count|default:0 }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">RST</td>
+                        <td>{{ flow.tcp_rst_count|default:0 }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- 包间隔统计 -->
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-stopwatch"></i> 包间隔统计
+            </div>
+            <div class="card-body">
+                <table class="table table-sm mb-0">
+                    <tr>
+                        <td class="text-muted">上行间隔均值</td>
+                        <td>{{ flow.fwd_iat_mean|floatformat:4 }} s</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">上行间隔最大</td>
+                        <td>{{ flow.fwd_iat_max|floatformat:4 }} s</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">下行间隔均值</td>
+                        <td>{{ flow.bwd_iat_mean|floatformat:4 }} s</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

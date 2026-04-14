@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+
+{% block title %}检测结果{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-exclamation-triangle"></i> 检测结果</h2>
+</div>
+
+<!-- 过滤栏 -->
+<form method="get" class="filter-bar">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-2">
+            <label class="form-label small">来源</label>
+            <select name="source" class="form-select">
+                <option value="">全部</option>
+                <option value="rule" {% if source_filter == 'rule' %}selected{% endif %}>规则匹配</option>
+                <option value="dl" {% if source_filter == 'dl' %}selected{% endif %}>深度学习</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">严重级别</label>
+            <select name="severity" class="form-select">
+                <option value="">全部</option>
+                <option value="critical" {% if severity_filter == 'critical' %}selected{% endif %}>危急</option>
+                <option value="high" {% if severity_filter == 'high' %}selected{% endif %}>高危</option>
+                <option value="medium" {% if severity_filter == 'medium' %}selected{% endif %}>中危</option>
+                <option value="low" {% if severity_filter == 'low' %}selected{% endif %}>低危</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">处理状态</label>
+            <select name="handled" class="form-select">
+                <option value="">全部</option>
+                <option value="0" {% if handled_filter == '0' %}selected{% endif %}>未处理</option>
+                <option value="1" {% if handled_filter == '1' %}selected{% endif %}>已处理</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small">搜索标签</label>
+            <input type="text" name="q" class="form-control" placeholder="搜索攻击类型..." value="{{ label_search }}">
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary w-100"><i class="bi bi-search"></i> 搜索</button>
+        </div>
+        <div class="col-md-1">
+            <a href="{% url 'detection:event_list' %}" class="btn btn-outline-secondary w-100"><i class="bi bi-arrow-counterclockwise"></i></a>
+        </div>
+    </div>
+</form>
+
+<div class="card">
+    <div class="card-body p-0">
+        {% if page_obj %}
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>时间</th>
+                        <th>攻击类型</th>
+                        <th>来源</th>
+                        <th>置信度</th>
+                        <th>严重级别</th>
+                        <th>处理状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for event in page_obj %}
+                    <tr class="{% if event.severity == 'critical' %}table-danger{% elif event.severity == 'high' %}table-warning{% endif %}">
+                        <td><small>{{ event.created_at|date:"Y-m-d H:i:s" }}</small></td>
+                        <td>
+                            <strong>{{ event.label }}</strong>
+                            {% if event.flow %}
+                            <br><small class="text-muted">{{ event.flow.src_ip }} → {{ event.flow.dst_ip }}</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if event.source == 'rule' %}
+                            <span class="badge bg-primary"><i class="bi bi-gear"></i> 规则</span>
+                            {% else %}
+                            <span class="badge bg-info"><i class="bi bi-cpu"></i> DL模型</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if event.confidence %}
+                            <span class="badge bg-light text-dark">{{ event.confidence|floatformat:2 }}%</span>
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>
+                            <span class="badge severity-{{ event.severity }}">
+                                {{ event.get_severity_display }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if event.is_handled %}
+                            <span class="badge bg-success">已处理</span>
+                            {% else %}
+                            <span class="badge bg-warning text-dark">未处理</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'detection:event_detail' event.id %}" class="btn btn-sm btn-outline-info">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            {% if not event.is_handled %}
+                            <a href="{% url 'detection:event_handle' event.id %}" class="btn btn-sm btn-outline-success">
+                                <i class="bi bi-check"></i>
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if page_obj.has_other_pages %}
+        <div class="d-flex justify-content-between align-items-center p-3">
+            <span class="text-muted small">共 {{ total }} 条记录</span>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if source_filter %}&source={{ source_filter }}{% endif %}">‹</a></li>
+                    {% endif %}
+                    <li class="page-item active"><span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+                    {% if page_obj.has_next %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if source_filter %}&source={{ source_filter }}{% endif %}">›</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-check-circle" style="font-size: 3rem;"></i>
+            <p class="mt-2">暂无检测事件，系统运行正常</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

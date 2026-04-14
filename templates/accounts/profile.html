@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block title %}个人资料{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body text-center">
+                <div class="mb-3">
+                    <i class="bi bi-person-circle" style="font-size: 5rem; color: #6c757d;"></i>
+                </div>
+                <h5>{{ user.username }}</h5>
+                <p class="text-muted mb-1">{{ user.email }}</p>
+                <span class="badge bg-{% if profile.role == 'admin' %}danger{% else %}secondary{% endif %}">
+                    {{ profile.get_role_display }}
+                </span>
+            </div>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item">
+                    <i class="bi bi-calendar3"></i> 注册时间: {{ user.date_joined|date:"Y-m-d" }}
+                </li>
+                <li class="list-group-item">
+                    <i class="bi bi-building"></i> 部门: {{ profile.department|default:"未设置" }}
+                </li>
+                <li class="list-group-item">
+                    <i class="bi bi-telephone"></i> 电话: {{ profile.phone|default:"未设置" }}
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-pencil-square"></i> 编辑个人资料</h5>
+            </div>
+            <div class="card-body">
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    {{ form.as_p }}
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save"></i> 保存更改
+                    </button>
+                    <a href="{% url 'dashboard:index' %}" class="btn btn-outline-secondary">取消</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

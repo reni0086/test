@@ -1,0 +1,60 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments
+venv/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Django
+*.log
+db.sqlite3
+db.sqlite3-journal/
+media/
+staticfiles/
+*.pot
+*.pyc
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# MySQL data
+mysql_data/
+
+# Secrets / credentials
+*.pem
+*.key
+credentials.json
+secrets.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temp files
+*.tmp
+*.bak
+*.cache
+
+# PyInstaller
+*.manifest
+*.spec
+
+# Coverage
+htmlcov/
+.coverage
+.coverage.*

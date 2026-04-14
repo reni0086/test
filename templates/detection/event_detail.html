@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+
+{% block title %}检测事件详情 #{{ event.id }}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{% url 'detection:event_list' %}" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> 返回事件列表
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-info-circle"></i> 事件信息</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-4">来源</dt>
+                    <dd>
+                        {% if event.source == 'rule' %}
+                        <span class="badge bg-primary"><i class="bi bi-gear"></i> 规则匹配</span>
+                        {% else %}
+                        <span class="badge bg-info"><i class="bi bi-cpu"></i> 深度学习</span>
+                        {% endif %}
+                    </dd>
+                    <dt class="col-4">攻击类型</dt><dd><strong>{{ event.label }}</strong></dd>
+                    <dt class="col-4">严重级别</dt>
+                    <dd>
+                        <span class="badge bg-{% if event.severity == 'critical' %}danger{% elif event.severity == 'high' %}warning{% elif event.severity == 'medium' %}info{% elif event.severity == 'low' %}secondary{% else %}light{% endif %}">
+                            {{ event.get_severity_display }}
+                        </span>
+                    </dd>
+                    <dt class="col-4">置信度</dt>
+                    <dd>{% if event.confidence %}{{ event.confidence|floatformat:2 }}%{% else %}—{% endif %}</dd>
+                    <dt class="col-4">处理状态</dt>
+                    <dd>
+                        {% if event.is_handled %}
+                        <span class="badge bg-success">已处理</span>
+                        {% else %}
+                        <span class="badge bg-warning text-dark">未处理</span>
+                        {% endif %}
+                    </dd>
+                    <dt class="col-4">发生时间</dt><dd>{{ event.created_at|date:"Y-m-d H:i:s" }}</dd>
+                    {% if event.handled_by %}
+                    <dt class="col-4">处理人</dt><dd>{{ event.handled_by }}</dd>
+                    <dt class="col-4">处理��间</dt><dd>{{ event.handled_at|date:"Y-m-d H:i:s" }}</dd>
+                    {% endif %}
+                </dl>
+                {% if event.handle_note %}
+                <hr>
+                <dl class="row mb-0">
+                    <dt class="col-4">处理备注</dt><dd>{{ event.handle_note }}</dd>
+                </dl>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    {% if event.flow %}
+    <div class="col-lg-6">
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-bezier2"></i> 关联流记录</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-4">流键</dt><dd><code>{{ event.flow.flow_key|truncatechars:20 }}</code></dd>
+                    <dt class="col-4">源</dt><dd>{{ event.flow.src_ip }}:{{ event.flow.src_port }}</dd>
+                    <dt class="col-4">目标</dt><dd>{{ event.flow.dst_ip }}:{{ event.flow.dst_port }}</dd>
+                    <dt class="col-4">协议</dt><dd><span class="badge bg-secondary">{{ event.flow.proto }}</span></dd>
+                    <dt class="col-4">包数</dt><dd>{{ event.flow.packet_count }}</dd>
+                    <dt class="col-4">标签</dt>
+                    <dd>
+                        {% if event.flow.is_detected %}
+                        <span class="badge bg-danger">{{ event.flow.label }}</span>
+                        {% else %}
+                        <span class="badge bg-success">正常</span>
+                        {% endif %}
+                    </dd>
+                </dl>
+                <a href="{% url 'traffic:flow_detail' event.flow.id %}" class="btn btn-sm btn-outline-info mt-2">
+                    <i class="bi bi-eye"></i> 查看流详情
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if event.rule %}
+    <div class="col-lg-6">
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-gear"></i> 关联检测规则</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-4">规则名称</dt><dd>{{ event.rule.name }}</dd>
+                    <dt class="col-4">匹配类型</dt><dd>{{ event.rule.get_match_type_display }}</dd>
+                    <dt class="col-4">严重级别</dt>
+                    <dd>
+                        <span class="badge bg-{% if event.rule.severity == 'critical' %}danger{% elif event.rule.severity == 'high' %}warning{% else %}info{% endif %}">
+                            {{ event.rule.get_severity_display }}
+                        </span>
+                    </dd>
+                    <dt class="col-4">命中次数</dt><dd>{{ event.rule.match_count }}</dd>
+                </dl>
+                <a href="{% url 'rules:rule_detail' event.rule.id %}" class="btn btn-sm btn-outline-primary mt-2">
+                    <i class="bi bi-eye"></i> 查看规则详情
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if event.detail_json %}
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-braces"></i> 详情 (JSON)</div>
+            <div class="card-body">
+                <pre class="mb-0"><code>{{ event.detail_json|pprint }}</code></pre>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if not event.is_handled %}
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-check-circle"></i> 处理事件</div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">处理备注（可选）</label>
+                        <textarea name="handle_note" class="form-control" rows="2" placeholder="记录处理过程或结论..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-check"></i> 标记已处理
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

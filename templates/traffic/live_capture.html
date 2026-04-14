@@ -1,0 +1,168 @@
+{% extends 'base.html' %}
+
+{% block title %}实时抓包 - 流量监测{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <a href="{% url 'traffic:interface_list' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> 返回网卡列表
+    </a>
+    <h2 class="mb-0"><i class="bi bi-broadcast"></i> 实时抓包</h2>
+    <div></div>
+</div>
+
+<!-- KPI 卡片 -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="mb-0">{{ stats|length }}</h3>
+                <small class="text-muted">总抓包会话数</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="mb-0 text-success">
+                    {% with active_count=0 %}
+                    {% for name, sess in stats.items %}
+                        {% if sess.running %}{% with active_count=active_count|add:1 %}{% endwith %}{% endif %}
+                    {% endfor %}
+                    {{ active_count }}
+                    {% endwith %}
+                </h3>
+                <small class="text-muted">活跃会话</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="mb-0" id="totalPackets">-</h3>
+                <small class="text-muted">总捕获包数</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 控制面板 -->
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="bi bi-sliders"></i> 控制面板
+    </div>
+    <div class="card-body">
+        <form method="post" class="row g-3 align-items-end">
+            {% csrf_token %}
+            <div class="col-md-4">
+                <label class="form-label">选择网卡</label>
+                <select name="iface" class="form-select" required>
+                    <option value="">-- 选择网卡 --</option>
+                    {% for iface in live_ifaces %}
+                    <option value="{{ iface.name }}" {% if iface.name == selected_iface %}selected{% endif %}>
+                        {{ iface.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-8">
+                {% for iface_name, sess in stats.items %}
+                    {% if sess.running %}
+                <div class="alert alert-success py-2 mb-0 d-inline-block me-2">
+                    <i class="bi bi-check-circle"></i> {{ iface_name }} 正在抓包
+                    ({{ sess.start_time|date:"H:i:s" }} 启动)
+                </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+            <div class="col-md-12">
+                <button type="submit" name="action" value="start" class="btn btn-success">
+                    <i class="bi bi-play-fill"></i> 开始抓包
+                </button>
+                <button type="submit" name="action" value="stop" class="btn btn-danger">
+                    <i class="bi bi-stop-fill"></i> 停止抓包
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 会话状态表格 -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-table"></i> 会话状态
+    </div>
+    <div class="card-body p-0">
+        {% if stats %}
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>网卡名称</th>
+                        <th>状态</th>
+                        <th>启动时间</th>
+                        <th>捕获包数</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for name, sess in stats.items %}
+                    <tr>
+                        <td><code>{{ name }}</code></td>
+                        <td>
+                            {% if sess.running %}
+                            <span class="badge bg-success"><i class="bi bi-check-circle"></i> 运行中</span>
+                            {% else %}
+                            <span class="badge bg-secondary"><i class="bi bi-pause-circle"></i> 已停止</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ sess.start_time|date:"Y-m-d H:i:s"|default:"-" }}</td>
+                        <td id="packetCount-{{ name }}">{{ sess.packet_count }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4 text-muted">
+            <i class="bi bi-broadcast" style="font-size: 2rem;"></i>
+            <p class="mt-2 mb-0">暂无抓包会话</p>
+            <small>选择一个网卡并点击"开始抓包"以启动实时捕获</small>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if not live_ifaces %}
+<div class="alert alert-warning mt-4">
+    <i class="bi bi-exclamation-triangle"></i>
+    <strong>Scapy 未安装或无法访问</strong>
+    <p class="mb-0">无法枚举网络接口。请确保已安装 Scapy 并以管理员权限运行程序。</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+    function updateStats() {
+        fetch("{% url 'traffic:api_live_stats' %}")
+            .then(r => r.json())
+            .then(data => {
+                let total = 0;
+                for (const [name, sess] of Object.entries(data.sessions)) {
+                    const el = document.getElementById('packetCount-' + name);
+                    if (el) {
+                        el.textContent = sess.packet_count;
+                        total += sess.packet_count;
+                    }
+                }
+                const totalEl = document.getElementById('totalPackets');
+                if (totalEl) totalEl.textContent = total;
+            })
+            .catch(() => {});
+    }
+    setInterval(updateStats, 3000);
+    updateStats();
+})();
+</script>
+{% endblock %}

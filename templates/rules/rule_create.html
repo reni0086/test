@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+
+{% block title %}新建规则{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-plus-circle"></i> 新建检测规则</h2>
+    <a href="{% url 'rules:rule_list' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> 返回列表
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="post" novalidate>
+            {% csrf_token %}
+
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label">规则名称 <span class="text-danger">*</span></label>
+                        <input type="text" name="name" class="form-control" placeholder="例如：Telnet 登录检测" required>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="mb-3">
+                        <label class="form-label">匹配类型</label>
+                        <select name="match_type" class="form-select" id="matchType">
+                            <option value="port">目标端口</option>
+                            <option value="src_ip">源 IP</option>
+                            <option value="dst_ip">目标 IP</option>
+                            <option value="proto">协议</option>
+                            <option value="combined">组合条件</option>
+                            <option value="payload_contains">载荷关键词</option>
+                            <option value="payload_regex">载荷正则</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="mb-3">
+                        <label class="form-label">优先级</label>
+                        <input type="number" name="priority" class="form-control" value="100" min="1">
+                        <div class="form-text">数字越小优先级越高</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 动态匹配条件 -->
+            <div class="mb-3" id="patternSection">
+                <label class="form-label">匹配条件 (JSON)</label>
+                <textarea name="pattern_json" class="form-control font-monospace" rows="4"
+                          placeholder='{"dst_port": 23}'></textarea>
+                <div class="form-text" id="patternHint">单端口匹配：<code>{"dst_port": 23}</code></div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="mb-3">
+                        <label class="form-label">严重级别</label>
+                        <select name="severity" class="form-select">
+                            <option value="critical">危急</option>
+                            <option value="high">高危</option>
+                            <option value="medium" selected>中危</option>
+                            <option value="low">低危</option>
+                            <option value="info">信息</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">规则描述</label>
+                <textarea name="description" class="form-control" rows="3"
+                          placeholder="描述该规则的检测目的和使用场景..."></textarea>
+            </div>
+
+            <div class="mt-4">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-circle"></i> 保存规则
+                </button>
+                <a href="{% url 'rules:rule_list' %}" class="btn btn-outline-secondary ms-2">取消</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 常用规则模板 -->
+<div class="card mt-4">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-lightning"></i> 快速模板（点击填充）</h5>
+    </div>
+    <div class="card-body">
+        <div class="row g-2">
+            <div class="col-auto">
+                <button type="button" class="btn btn-outline-primary btn-sm"
+                        onclick="fillTemplate('port', 'Telnet 检测', 23, 'high', '{"dst_port": 23}')">
+                    Telnet (23)
+                </button>
+            </div>
+            <div class="col-auto">
+                <button type="button" class="btn btn-outline-primary btn-sm"
+                        onclick="fillTemplate('port', 'FTP 检测', 21, 'medium', '{"dst_port": 21}')">
+                    FTP (21)
+                </button>
+            </div>
+            <div class="col-auto">
+                <button type="button" class="btn btn-outline-primary btn-sm"
+                        onclick="fillTemplate('port', 'SSH 暴力破解', 22, 'high', '{"dst_port": 22}')">
+                    SSH (22)
+                </button>
+            </div>
+            <div class="col-auto">
+                <button type="button" class="btn btn-outline-primary btn-sm"
+                        onclick="fillTemplate('combined', 'HTTP 组合检测', 80, 'low', '{"dst_port": 80, "proto": "TCP"}')">
+                    HTTP (80)
+                </button>
+            </div>
+            <div class="col-auto">
+                <button type="button" class="btn btn-outline-danger btn-sm"
+                        onclick="fillTemplate('port', 'MySQL 检测', 3306, 'medium', '{"dst_port": 3306}')">
+                    MySQL (3306)
+                </button>
+            </div>
+            <div class="col-auto">
+                <button type="button" class="btn btn-outline-danger btn-sm"
+                        onclick="fillTemplate('port', 'Redis 检测', 6379, 'high', '{"dst_port": 6379}')">
+                    Redis (6379)
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function fillTemplate(matchType, name, port, severity, json) {
+    document.querySelector('input[name="name"]').value = name;
+    document.querySelector('select[name="match_type"]').value = matchType;
+    document.querySelector('select[name="severity"]').value = severity;
+    document.querySelector('textarea[name="pattern_json"]').value = json;
+    // 手动触发 change 事件以更新提示
+    document.getElementById('matchType')?.dispatchEvent(new Event('change'));
+}
+
+document.getElementById('matchType')?.addEventListener('change', function() {
+    const hints = {
+        port: '{"dst_port": 23}  例：检测 Telnet 端口',
+        src_ip: '{"src_ip": "192.168.1.100"}  或 {"src_ip": "192.168.1.0/24"}',
+        dst_ip: '{"dst_ip": "10.0.0.1"}  或 {"dst_ip": "10.0.0.0/24"}',
+        proto: '{"proto": "TCP"}  或 {"proto": "UDP"}',
+        combined: '{"dst_port": 80, "proto": "TCP"}  多个条件同时满足',
+        payload_contains: '{"keyword": "select", "payload": ""}  载荷关键词包含匹配（AC自动机）',
+        payload_regex: '{"regex": "eval\\\\s*\\\\(", "payload": ""}  载荷正则匹配',
+    };
+    const el = document.getElementById('patternHint');
+    if (el && hints[this.value]) {
+        el.innerHTML = hints[this.value].replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/\{/g, '<code>{').replace(/\}/g, '}</code>');
+    } else if (el) {
+        el.textContent = '请填写匹配条件 JSON';
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+
+{% block title %}网卡枚举 - 流量监测{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <a href="{% url 'traffic:index' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> 返回流量监测
+    </a>
+        <h2 class="mb-0"><i class="bi bi-wifi"></i> 网卡枚举</h2>
+    <a href="{% url 'traffic:live_capture' %}" class="btn btn-primary">
+        <i class="bi bi-broadcast"></i> 实时抓包
+    </a>
+</div>
+
+<!-- 说明信息 -->
+<div class="alert alert-info mb-4">
+    <i class="bi bi-info-circle"></i>
+    <strong>网卡说明：</strong>
+    以下列表展示系统检测到的网络接口。"实时抓包"可选择网卡进行实时流量捕获。
+    {% if not live_ifaces %}
+    <br><span class="text-warning">未检测到可用网卡（可能缺少 Scapy 或需要管理员权限）</span>
+    {% endif %}
+</div>
+
+<!-- 实时网卡列表 -->
+{% if live_ifaces %}
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="bi bi-broadcast"></i> 检测到的网卡 ({{ live_ifaces|length }})
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>名称</th>
+                        <th>IP 地址</th>
+                        <th>激活状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for iface in live_ifaces %}
+                    <tr>
+                        <td><code>{{ iface.name }}</code></td>
+                        <td>{{ iface.ip|default:"-" }}</td>
+                        <td>
+                            {% if iface.name in db_iface_names %}
+                            <span class="badge bg-success">已记录</span>
+                            {% else %}
+                            <span class="badge bg-secondary">未记录</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'traffic:live_capture' %}?iface={{ iface.name }}" class="btn btn-sm btn-primary">
+                                <i class="bi bi-broadcast"></i> 抓包
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- 数据库记录的网卡 -->
+{% if db_ifaces %}
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-database"></i> 已记录的网卡 ({{ db_ifaces|length }})
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>名称</th>
+                        <th>IP 地址</th>
+                        <th>MAC 地址</th>
+                        <th>描述</th>
+                        <th>激活</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for iface in db_ifaces %}
+                    <tr>
+                        <td><code>{{ iface.name }}</code></td>
+                        <td>{{ iface.ip_address|default:"-" }}</td>
+                        <td>{{ iface.mac_address|default:"-" }}</td>
+                        <td>{{ iface.description|default:"-" }}</td>
+                        <td>
+                            {% if iface.is_active %}
+                            <span class="badge bg-success">是</span>
+                            {% else %}
+                            <span class="badge bg-secondary">否</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if not live_ifaces and not db_ifaces %}
+<div class="card">
+    <div class="card-body text-center py-5 text-muted">
+        <i class="bi bi-wifi-off" style="font-size: 3rem;"></i>
+        <p class="mt-2">未检测到任何网络接口</p>
+        <p class="small">请确保 Scapy 已安装并以管理员权限运行</p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

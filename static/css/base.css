@@ -1,0 +1,272 @@
+/* 网络入侵检测系统 - 全局样式 */
+
+/* ===== 变量定义 ===== */
+:root {
+    --ids-primary: #0d6efd;
+    --ids-success: #198754;
+    --ids-danger: #dc3545;
+    --ids-warning: #ffc107;
+    --ids-info: #0dcaf0;
+    --ids-dark: #1a1a2e;
+    --ids-sidebar-width: 220px;
+}
+
+/* ===== 基础重置 ===== */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
+    background-color: #f5f7fa;
+    min-height: 100vh;
+}
+
+/* ===== 导航栏 ===== */
+.navbar-brand {
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+.navbar .nav-link {
+    border-radius: 6px;
+    margin: 2px 4px;
+    transition: all 0.2s ease;
+}
+
+.navbar .nav-link:hover,
+.navbar .nav-link.active {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+/* ===== 卡片 ===== */
+.card {
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+}
+
+.card-header {
+    background-color: white;
+    border-bottom: 2px solid #f0f0f0;
+    border-radius: 12px 12px 0 0 !important;
+    font-weight: 600;
+}
+
+/* ===== KPI 卡片 ===== */
+.kpi-card {
+    border-left: 4px solid var(--ids-primary);
+    padding: 20px;
+}
+
+.kpi-card.success { border-left-color: var(--ids-success); }
+.kpi-card.danger { border-left-color: var(--ids-danger); }
+.kpi-card.warning { border-left-color: var(--ids-warning); }
+.kpi-card.info { border-left-color: var(--ids-info); }
+
+.kpi-number {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.kpi-label {
+    color: #6c757d;
+    font-size: 0.875rem;
+    margin-top: 4px;
+}
+
+/* ===== 表格 ===== */
+.table {
+    font-size: 0.9rem;
+}
+
+.table thead th {
+    background-color: #f8f9fa;
+    border-bottom: 2px solid #dee2e6;
+    font-weight: 600;
+    color: #495057;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    letter-spacing: 0.5px;
+}
+
+.table-hover tbody tr:hover {
+    background-color: #f1f5ff;
+}
+
+/* ===== 徽章 ===== */
+.badge {
+    font-weight: 500;
+    padding: 4px 8px;
+    border-radius: 6px;
+}
+
+/* ===== 告警等级 ===== */
+.severity-critical { background-color: #dc3545; color: white; }
+.severity-high { background-color: #fd7e14; color: white; }
+.severity-medium { background-color: #ffc107; color: #212529; }
+.severity-low { background-color: #0dcaf0; color: white; }
+.severity-info { background-color: #6c757d; color: white; }
+
+/* ===== 状态指示 ===== */
+.status-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 6px;
+}
+
+.status-dot.online { background-color: #198754; }
+.status-dot.offline { background-color: #6c757d; }
+.status-dot.warning { background-color: #ffc107; }
+
+/* ===== 图表容器 ===== */
+.chart-container {
+    position: relative;
+    height: 300px;
+    width: 100%;
+}
+
+/* ===== 侧边栏（可选） ===== */
+.sidebar {
+    width: var(--ids-sidebar-width);
+    background: var(--ids-dark);
+    min-height: 100vh;
+    position: fixed;
+    left: 0;
+    top: 0;
+    padding-top: 70px;
+}
+
+.sidebar .nav-link {
+    color: rgba(255, 255, 255, 0.8);
+    padding: 12px 20px;
+    border-radius: 0;
+    border-left: 3px solid transparent;
+}
+
+.sidebar .nav-link:hover,
+.sidebar .nav-link.active {
+    background-color: rgba(255, 255, 255, 0.1);
+    color: white;
+    border-left-color: var(--ids-primary);
+}
+
+/* ===== 表单 ===== */
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--ids-primary);
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15);
+}
+
+/* ===== 分页 ===== */
+.pagination {
+    margin-top: 20px;
+}
+
+/* ===== 告警卡片（首页） ===== */
+.alert-summary-card {
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 12px;
+}
+
+.alert-summary-card.critical {
+    background: linear-gradient(135deg, #dc3545, #a52834);
+    color: white;
+}
+
+.alert-summary-card.warning {
+    background: linear-gradient(135deg, #ffc107, #d39e00);
+    color: #212529;
+}
+
+/* ===== 时间线 ===== */
+.timeline {
+    border-left: 2px solid #dee2e6;
+    padding-left: 20px;
+    margin-left: 10px;
+}
+
+.timeline-item {
+    position: relative;
+    padding-bottom: 20px;
+}
+
+.timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -26px;
+    top: 4px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--ids-primary);
+    border: 2px solid white;
+}
+
+/* ===== 加载动画 ===== */
+.spinner-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 200px;
+}
+
+/* ===== 响应式 ===== */
+@media (max-width: 768px) {
+    .kpi-number {
+        font-size: 1.5rem;
+    }
+
+    .chart-container {
+        height: 220px;
+    }
+}
+
+/* ===== 登录页特殊 ===== */
+.min-vh-100 {
+    min-height: 100vh;
+}
+
+/* ===== 进度条 ===== */
+.progress-thin {
+    height: 4px;
+    border-radius: 2px;
+}
+
+/* ===== 搜索框 ===== */
+.search-box {
+    position: relative;
+}
+
+.search-box .form-control {
+    padding-left: 40px;
+}
+
+.search-box .search-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #6c757d;
+}
+
+/* ===== 过滤器栏 ===== */
+.filter-bar {
+    background: white;
+    padding: 16px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+}

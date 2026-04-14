@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+
+{% block title %}深度学习模型扫描{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-cpu"></i> CNN-LSTM 模型批量扫描</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i>
+                    <strong>模型说明：</strong>CNN-LSTM 双级注意力网络（局部 SE + 全局 Attention Pooling），使用分层自适应损失训练，对抗 FGSM 扰动增强。
+                </div>
+
+                <div class="mb-3">
+                    <h6>模型状态</h6>
+                    <div id="modelStatus">
+                        <span class="spinner-border spinner-border-sm" role="status"></span>
+                        正在检查模型文件...
+                    </div>
+                </div>
+
+                <form method="post" id="scanForm">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">批量扫描大小</label>
+                        <input type="number" name="batch_size" class="form-control"
+                               value="100" min="1" max="10000">
+                        <div class="form-text">每次扫描的未检测流数量，建议 100-500</div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100" id="scanBtn">
+                        <i class="bi bi-play-fill"></i> 启动 DL 模型扫描
+                    </button>
+                </form>
+
+                <div class="mt-3">
+                    <a href="{% url 'detection:dl_status' %}" class="btn btn-outline-secondary btn-sm" target="_blank">
+                        <i class="bi bi-bar-chart"></i> 查看模型详情
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-lightbulb"></i> 使用说明</h5>
+            </div>
+            <div class="card-body small">
+                <ol class="mb-0">
+                    <li>先将 PCAP 文件上传至「流量监测」页面完成解析</li>
+                    <li>运行本扫描对未检测流执行深度学习推理</li>
+                    <li>检测结果将出现在「检测结果」页面，来源标注为「DL模型」</li>
+                    <li>也可在后台持续运行：<code>python manage.py run_workers --interval=60</code></li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function checkStatus() {
+    try {
+        const resp = await fetch("{% url 'detection:dl_status' %}");
+        const data = await resp.json();
+        const el = document.getElementById('modelStatus');
+        if (data.status === 'loaded') {
+            el.innerHTML = '<span class="badge bg-success me-2">已就绪</span>'
+                + '模型已加载，支持类别: ' + (data.config || []).join(', ');
+        } else if (data.status === 'not_found') {
+            el.innerHTML = '<span class="badge bg-warning me-2">未找到模型</span>'
+                + data.message;
+        } else {
+            el.innerHTML = '<span class="badge bg-danger me-2">错误</span>' + data.message;
+        }
+    } catch (e) {
+        document.getElementById('modelStatus').textContent = '状态查询失败';
+    }
+}
+document.addEventListener('DOMContentLoaded', checkStatus);
+</script>
+{% endblock %}

@@ -1,0 +1,195 @@
+{% extends 'base.html' %}
+
+{% block title %}流量监测{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-activity"></i> 流量监测</h2>
+    <div>
+        <a href="{% url 'traffic:interface_list' %}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-hdd-network"></i> 网卡列表
+        </a>
+        <a href="{% url 'traffic:pcap_upload' %}" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#uploadModal">
+            <i class="bi bi-upload"></i> 上传 PCAP
+        </a>
+    </div>
+</div>
+
+<!-- 统计卡片 -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card kpi-card">
+            <div class="card-body">
+                <div class="kpi-number text-primary">{{ total_flows|default:0 }}</div>
+                <div class="kpi-label">总流记录数</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card kpi-card success">
+            <div class="card-body">
+                <div class="kpi-number text-success">{{ total_packets|default:0 }}</div>
+                <div class="kpi-label">总包记录数</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card kpi-card warning">
+            <div class="card-body">
+                <div class="kpi-number text-warning">{{ recent_pcaps|length }}</div>
+                <div class="kpi-label">最近 PCAP 文件</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card kpi-card info">
+            <div class="card-body">
+                <div class="kpi-number text-info">{{ detected_flows|default:0 }}</div>
+                <div class="kpi-label">已检测流</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 上传 Modal -->
+<div class="modal fade" id="uploadModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-upload"></i> 上传 PCAP 文件</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{% url 'traffic:pcap_upload' %}" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">选择 PCAP 文件 (.pcap / .pcapng / .cap)</label>
+                        <input type="file" name="pcap_file" class="form-control" accept=".pcap,.pcapng,.cap" required>
+                    </div>
+                    <div class="alert alert-info small">
+                        <i class="bi bi-info-circle"></i>
+                        上传后系统将自动解析 PCAP 文件，提取流量特征并生成流记录。处理完成后可在 PCAP 列表中查看。
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-upload"></i> 上传并解析
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- PCAP 文件列表 -->
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-file-earmark-binary"></i> 最近 PCAP 文件</h5>
+                <a href="{% url 'traffic:pcap_list' %}" class="btn btn-sm btn-outline-primary">查看全部</a>
+            </div>
+            <div class="card-body p-0">
+                {% if recent_pcaps %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>文件名</th>
+                                <th>状态</th>
+                                <th>大小</th>
+                                <th>时间</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pcap in recent_pcaps %}
+                            <tr>
+                                <td>
+                                    <i class="bi bi-file-earmark"></i> {{ pcap.filename }}
+                                </td>
+                                <td>
+                                    {% if pcap.status == 'completed' %}
+                                    <span class="badge bg-success">已完成</span>
+                                    {% elif pcap.status == 'processing' %}
+                                    <span class="badge bg-warning">处理中</span>
+                                    {% elif pcap.status == 'failed' %}
+                                    <span class="badge bg-danger">失败</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">待处理</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ pcap.file_size|filesizeformat }}</td>
+                                <td>{{ pcap.uploaded_at|date:"m-d H:i" }}</td>
+                                <td>
+                                    <a href="{% url 'traffic:pcap_detail' pcap.id %}" class="btn btn-sm btn-outline-info">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+                    <p class="mt-2">暂无 PCAP 文件，请上传以开始检测</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 流记录列表 -->
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-bezier2"></i> 最近流记录</h5>
+                <a href="{% url 'traffic:flow_list' %}" class="btn btn-sm btn-outline-primary">查看全部</a>
+            </div>
+            <div class="card-body p-0">
+                {% if recent_flows %}
+                <div class="table-responsive">
+                    <table class="table table-hover table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>源 → 目标</th>
+                                <th>协议</th>
+                                <th>包数</th>
+                                <th>状态</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for flow in recent_flows %}
+                            <tr>
+                                <td>
+                                    <small>{{ flow.src_ip }}:{{ flow.src_port }}</small><br>
+                                    <small class="text-muted">→ {{ flow.dst_ip }}:{{ flow.dst_port }}</small>
+                                </td>
+                                <td><span class="badge bg-secondary">{{ flow.proto }}</span></td>
+                                <td>{{ flow.packet_count }}</td>
+                                <td>
+                                    {% if flow.is_detected %}
+                                    <span class="badge bg-danger">检测</span>
+                                    {% else %}
+                                    <span class="badge bg-light text-dark">正常</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-bezier2" style="font-size: 3rem;"></i>
+                    <p class="mt-2">暂无流记录，请先上传 PCAP</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

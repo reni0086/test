@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+
+{% block title %}流记录 - 流量监测{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>
+        <i class="bi bi-diagram-3"></i> 流记录
+        <span class="badge bg-secondary">{{ total }}</span>
+    </h2>
+</div>
+
+<!-- 过滤栏 -->
+<form method="get" class="filter-bar">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-2">
+            <label class="form-label small">协议</label>
+            <select name="proto" class="form-select">
+                <option value="">全部</option>
+                <option value="TCP" {% if proto_filter == 'TCP' %}selected{% endif %}>TCP</option>
+                <option value="UDP" {% if proto_filter == 'UDP' %}selected{% endif %}>UDP</option>
+                <option value="ICMP" {% if proto_filter == 'ICMP' %}selected{% endif %}>ICMP</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">检测状态</label>
+            <select name="detected" class="form-select">
+                <option value="">全部</option>
+                <option value="1" {% if detected_filter == '1' %}selected{% endif %}>已检测</option>
+                <option value="0" {% if detected_filter == '0' %}selected{% endif %}>正常</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small">IP 地址</label>
+            <input type="text" name="ip" class="form-control" placeholder="搜索 IP..." value="{{ ip_filter }}">
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary w-100">
+                <i class="bi bi-search"></i> 搜索
+            </button>
+        </div>
+        <div class="col-md-1">
+            <a href="{% url 'traffic:flow_list' %}" class="btn btn-outline-secondary w-100">
+                <i class="bi bi-arrow-counterclockwise"></i>
+            </a>
+        </div>
+    </div>
+</form>
+
+<div class="card">
+    <div class="card-body p-0">
+        {% if page_obj %}
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>流键</th>
+                        <th>源→目标</th>
+                        <th>协议</th>
+                        <th>包数</th>
+                        <th>字节数</th>
+                        <th>持续时间</th>
+                        <th>上行/下行</th>
+                        <th>标签</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for flow in page_obj %}
+                    <tr class="{% if flow.is_detected %}table-danger{% endif %}">
+                        <td><code>{{ flow.flow_key|truncatechars:14 }}</code></td>
+                        <td>
+                            <small>{{ flow.src_ip }}</small>
+                            <i class="bi bi-arrow-right text-muted"></i>
+                            <small>{{ flow.dst_ip }}</small>
+                        </td>
+                        <td><span class="badge bg-info">{{ flow.proto }}</span></td>
+                        <td>{{ flow.packet_count }}</td>
+                        <td>{{ flow.total_byte_count|filesizeformat }}</td>
+                        <td>{{ flow.duration|floatformat:2 }}s</td>
+                        <td>
+                            <span class="text-success">{{ flow.fwd_pkt_count|default:0 }}</span>
+                            /
+                            <span class="text-primary">{{ flow.bwd_pkt_count|default:0 }}</span>
+                        </td>
+                        <td>
+                            {% if flow.is_detected %}
+                            <span class="badge bg-danger">可疑</span>
+                            {% else %}
+                            <span class="badge bg-secondary">正常</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'traffic:flow_detail' flow.id %}" class="btn btn-sm btn-outline-info">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if page_obj.has_other_pages %}
+        <div class="d-flex justify-content-between align-items-center p-3">
+            <span class="text-muted small">共 {{ total }} 条记录</span>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if proto_filter %}&proto={{ proto_filter }}{% endif %}{% if detected_filter %}&detected={{ detected_filter }}{% endif %}{% if ip_filter %}&ip={{ ip_filter }}{% endif %}">‹</a></li>
+                    {% endif %}
+                    <li class="page-item active"><span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+                    {% if page_obj.has_next %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if proto_filter %}&proto={{ proto_filter }}{% endif %}{% if detected_filter %}&detected={{ detected_filter }}{% endif %}{% if ip_filter %}&ip={{ ip_filter }}{% endif %}">›</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-diagram-3" style="font-size: 3rem;"></i>
+            <p class="mt-2">暂无流记录</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

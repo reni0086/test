@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+
+{% block title %}编辑规则 - {{ rule.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-pencil"></i> 编辑检测规则</h2>
+    <a href="{% url 'rules:rule_detail' rule.id %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> 返回详情
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="post" novalidate>
+            {% csrf_token %}
+
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label">规则名称 <span class="text-danger">*</span></label>
+                        <input type="text" name="name" class="form-control" value="{{ rule.name }}" required>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="mb-3">
+                        <label class="form-label">匹配类型</label>
+                        <select name="match_type" class="form-select" id="matchType">
+                            <option value="port" {% if rule.match_type == 'port' %}selected{% endif %}>目标端口</option>
+                            <option value="src_ip" {% if rule.match_type == 'src_ip' %}selected{% endif %}>源 IP</option>
+                            <option value="dst_ip" {% if rule.match_type == 'dst_ip' %}selected{% endif %}>目标 IP</option>
+                            <option value="proto" {% if rule.match_type == 'proto' %}selected{% endif %}>协议</option>
+                            <option value="payload_contains" {% if rule.match_type == 'payload_contains' %}selected{% endif %}>载荷包含</option>
+                            <option value="payload_regex" {% if rule.match_type == 'payload_regex' %}selected{% endif %}>载荷正则</option>
+                            <option value="combined" {% if rule.match_type == 'combined' %}selected{% endif %}>组合条件</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="mb-3">
+                        <label class="form-label">优先级</label>
+                        <input type="number" name="priority" class="form-control" value="{{ rule.priority }}" min="1">
+                        <small class="text-muted">数字越小优先级越高</small>
+                    </div>
+                </div>
+                <div class="col-md-12">
+                    <div class="mb-3">
+                        <label class="form-label">匹配条件 (JSON)</label>
+                        <textarea name="pattern_json" class="form-control font-monospace" rows="4" id="patternJson">{{ rule.pattern_json|pprint }}</textarea>
+                        <small class="text-muted">示例端口: {"dst_port": 3306}&nbsp;&nbsp;示例IP: {"src_ip": "192.168.1.0/24"}&nbsp;&nbsp;示例组合: {"proto": "TCP", "dst_port": 443}</small>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="mb-3">
+                        <label class="form-label">严重级别</label>
+                        <select name="severity" class="form-select">
+                            <option value="critical" {% if rule.severity == 'critical' %}selected{% endif %}>危急</option>
+                            <option value="high" {% if rule.severity == 'high' %}selected{% endif %}>高危</option>
+                            <option value="medium" {% if rule.severity == 'medium' %}selected{% endif %}>中危</option>
+                            <option value="low" {% if rule.severity == 'low' %}selected{% endif %}>低危</option>
+                            <option value="info" {% if rule.severity == 'info' %}selected{% endif %}>信息</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-12">
+                    <div class="mb-3">
+                        <label class="form-label">规则描述</label>
+                        <textarea name="description" class="form-control" rows="3">{{ rule.description }}</textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-3">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-save"></i> 保存修改
+                </button>
+                <a href="{% url 'rules:rule_detail' rule.id %}" class="btn btn-outline-secondary ms-2">取消</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

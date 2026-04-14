@@ -1,0 +1,23 @@
+# 网络入侵检测系统 - 依赖清单
+# Python 3.8+, 在 Windows + PyCharm 环境下测试
+
+Django==3.2.23
+mysqlclient==2.2.4
+PyMySQL==1.1.0
+Pillow>=11.0.0
+
+# 网络流量处理
+scapy==2.5.0
+
+# 数据处理
+numpy>=1.26.0
+pandas>=2.0.0
+scikit-learn>=1.3.0
+
+# 深度学习 (CPU 版本; GPU 用户改为 torch 安装命令)
+torch>=2.1.0
+torchvision>=0.16.0
+
+# 工具
+python-dotenv==1.0.1
+requests==2.31.0

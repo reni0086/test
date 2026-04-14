@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+
+{% block title %}PCAP 文件 - 流量监测{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-file-earmark-code"></i> PCAP 文件</h2>
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#uploadModal">
+        <i class="bi bi-upload"></i> 上传 PCAP
+    </button>
+</div>
+
+<!-- 上传 Modal -->
+<div class="modal fade" id="uploadModal" tabindex="-1" aria-labelledby="uploadModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="uploadModalLabel"><i class="bi bi-upload"></i> 上传 PCAP 文件</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <form method="post" action="{% url 'traffic:pcap_upload' %}" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="pcapFile" class="form-label">选择 PCAP 文件</label>
+                        <input type="file" class="form-control" id="pcapFile" name="pcap_file" accept=".pcap,.pcapng,.cap" required>
+                        <div class="form-text">支持 .pcap, .pcapng, .cap 格式</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-upload"></i> 上传</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        {% if page_obj %}
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>文件名</th>
+                        <th>大小</th>
+                        <th>包数</th>
+                        <th>状态</th>
+                        <th>上传者</th>
+                        <th>上传时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for pcap in page_obj %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'traffic:pcap_detail' pcap.id %}">{{ pcap.filename }}</a>
+                            {% if pcap.error_message %}
+                            <br><small class="text-danger">{{ pcap.error_message|truncatechars:40 }}</small>
+                            {% endif %}
+                        </td>
+                        <td>{{ pcap.file_size|filesizeformat }}</td>
+                        <td>{{ pcap.packet_count|default:"-" }}</td>
+                        <td>
+                            {% if pcap.status == 'completed' %}
+                            <span class="badge bg-success">已完成</span>
+                            {% elif pcap.status == 'processing' %}
+                            <span class="badge bg-warning text-dark">处理中</span>
+                            {% elif pcap.status == 'failed' %}
+                            <span class="badge bg-danger">失败</span>
+                            {% else %}
+                            <span class="badge bg-secondary">等待中</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ pcap.uploaded_by.username|default:"-" }}</td>
+                        <td><small>{{ pcap.uploaded_at|date:"Y-m-d H:i" }}</small></td>
+                        <td>
+                            <a href="{% url 'traffic:pcap_detail' pcap.id %}" class="btn btn-sm btn-outline-info">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a href="{% url 'traffic:pcap_delete' pcap.id %}" class="btn btn-sm btn-outline-danger"
+                               onclick="return confirm('确定要删除该文件吗？')">
+                                <i class="bi bi-trash"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if page_obj.has_other_pages %}
+        <div class="d-flex justify-content-between align-items-center p-3">
+            <span class="text-muted small">共 {{ total }} 个文件</span>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">‹</a></li>
+                    {% endif %}
+                    <li class="page-item active"><span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+                    {% if page_obj.has_next %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">›</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-file-earmark-code" style="font-size: 3rem;"></i>
+            <p class="mt-2">暂无 PCAP 文件，点击上方按钮上传</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

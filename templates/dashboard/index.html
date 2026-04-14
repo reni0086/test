@@ -1,0 +1,470 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}首页 - 网络入侵检测系统{% endblock %}
+
+{% block content %}
+<!-- KPI 指标卡片 -->
+<div class="row g-3 mb-4">
+    <!-- 规则命中 -->
+    <div class="col-md-3 col-6">
+        <div class="card kpi-card h-100">
+            <div class="card-body d-flex align-items-center">
+                <div class="flex-shrink-0 me-3">
+                    <div class="bg-primary bg-opacity-10 rounded-3 p-3 text-center" style="width:60px">
+                        <i class="bi bi-gear-fill text-primary" style="font-size:1.5rem"></i>
+                    </div>
+                </div>
+                <div>
+                    <div class="kpi-number text-primary">{{ events_24h|default:0 }}</div>
+                    <div class="kpi-label">24h 总事件</div>
+                    <small class="text-muted">规则命中: {{ rule_events_24h }}</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 模型检测 -->
+    <div class="col-md-3 col-6">
+        <div class="card kpi-card info h-100">
+            <div class="card-body d-flex align-items-center">
+                <div class="flex-shrink-0 me-3">
+                    <div class="bg-info bg-opacity-10 rounded-3 p-3 text-center" style="width:60px">
+                        <i class="bi bi-cpu text-info" style="font-size:1.5rem"></i>
+                    </div>
+                </div>
+                <div>
+                    <div class="kpi-number text-info">{{ dl_events_24h|default:0 }}</div>
+                    <div class="kpi-label">24h 模型检测</div>
+                    <small class="text-muted">CNN-LSTM</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 预警 -->
+    <div class="col-md-3 col-6">
+        <div class="card kpi-card danger h-100">
+            <div class="card-body d-flex align-items-center">
+                <div class="flex-shrink-0 me-3">
+                    <div class="bg-danger bg-opacity-10 rounded-3 p-3 text-center" style="width:60px">
+                        <i class="bi bi-exclamation-triangle-fill text-danger" style="font-size:1.5rem"></i>
+                    </div>
+                </div>
+                <div>
+                    <div class="kpi-number text-danger">{{ new_alerts|default:0 }}</div>
+                    <div class="kpi-label">待处理预警</div>
+                    <small class="text-muted">共 {{ unresolved_alerts }} 未解决</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 活跃规则 -->
+    <div class="col-md-3 col-6">
+        <div class="card kpi-card success h-100">
+            <div class="card-body d-flex align-items-center">
+                <div class="flex-shrink-0 me-3">
+                    <div class="bg-success bg-opacity-10 rounded-3 p-3 text-center" style="width:60px">
+                        <i class="bi bi-shield-check text-success" style="font-size:1.5rem"></i>
+                    </div>
+                </div>
+                <div>
+                    <div class="kpi-number text-success">{{ rule_count|default:0 }}</div>
+                    <div class="kpi-label">活跃检测规则</div>
+                    <small class="text-muted">总流: {{ total_flows|default:0 }}</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 图表行 -->
+<div class="row g-4 mb-4">
+    <!-- 事件趋势（折线图） -->
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-graph-up"></i> 24h 事件趋势</h5>
+                <div class="btn-group btn-group-sm">
+                    <button class="btn btn-outline-primary active" onclick="setChartRange('hourly', this)">小时</button>
+                    <button class="btn btn-outline-primary" onclick="setChartRange('daily', this)">日</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-container" style="height:260px">
+                    <canvas id="eventTrendChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 来源饼图 -->
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-pie-chart"></i> 检测来源对比</h5>
+            </div>
+            <div class="card-body d-flex align-items-center justify-content-center" style="height:260px">
+                <canvas id="sourcePieChart" style="max-height:240px"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 第二行图表 -->
+<div class="row g-4 mb-4">
+    <!-- 事件类型分布 -->
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-bar-chart"></i> 攻击类型分布 (7d)</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="attackDistChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 协议分布 -->
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-diagram-3"></i> 协议分布 (24h)</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="protoDistChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 第三行图表：流量数据趋势（对齐文档「流量数据可视化」） -->
+<div class="row g-4 mb-4">
+    <!-- 包数趋势 -->
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-stack"></i> 包数趋势 (24h)</h5>
+                <span class="badge bg-primary" id="totalPackets">—</span>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="packetTrendChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 字节数趋势 -->
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-hdd-network"></i> 字节数趋势 (24h)</h5>
+                <span class="badge bg-success" id="totalBytes">—</span>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="byteTrendChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 预警与事件列表 -->
+<div class="row g-4">
+    <!-- 待处理预警 -->
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-bell-fill"></i> 待处理预警</h5>
+                <a href="{% url 'detection:alert_list' %}" class="btn btn-sm btn-outline-primary">查看全部</a>
+            </div>
+            <div class="card-body p-0">
+                {% if recent_alerts %}
+                <div class="list-group list-group-flush">
+                    {% for alert in recent_alerts %}
+                    <div class="list-group-item d-flex justify-content-between align-items-start">
+                        <div class="ms-2 me-auto">
+                            <div class="fw-bold small">{{ alert.title|truncatechars:40 }}</div>
+                            <small class="text-muted">{{ alert.created_at|date:"m-d H:i" }}</small>
+                        </div>
+                        <span class="badge severity-{{ alert.severity }}">{{ alert.get_severity_display }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <i class="bi bi-check-circle" style="font-size:2rem"></i>
+                    <p class="mb-0 mt-2 small">暂无待处理预警</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 最近检测事件 -->
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-lightning-fill"></i> 最近检测事件</h5>
+                <a href="{% url 'detection:event_list' %}" class="btn btn-sm btn-outline-primary">查看全部</a>
+            </div>
+            <div class="card-body p-0">
+                {% if recent_events %}
+                <div class="table-responsive">
+                    <table class="table table-hover table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>时间</th>
+                                <th>类型</th>
+                                <th>来源</th>
+                                <th>级别</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for event in recent_events %}
+                            <tr>
+                                <td><small>{{ event.created_at|date:"H:i:s" }}</small></td>
+                                <td><small>{{ event.label|truncatechars:15 }}</small></td>
+                                <td>
+                                    {% if event.source == 'rule' %}
+                                    <span class="badge bg-primary" style="font-size:0.65rem">规则</span>
+                                    {% else %}
+                                    <span class="badge bg-info" style="font-size:0.65rem">DL</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge severity-{{ event.severity }}" style="font-size:0.65rem">
+                                        {{ event.get_severity_display }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <i class="bi bi-shield-check" style="font-size:2rem"></i>
+                    <p class="mb-0 mt-2 small">暂无检测事件</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let eventTrendChart, sourcePieChart, attackDistChart, protoDistChart;
+let packetTrendChart, byteTrendChart;
+
+async function loadDashboardData() {
+    try {
+        const resp = await fetch("{% url 'dashboard:api_kpi' %}", { credentials: 'same-origin' });
+        if (!resp.ok) {
+            console.error('dashboard api_kpi HTTP', resp.status);
+            return;
+        }
+        const data = await resp.json();
+        renderCharts(data);
+    } catch (e) {
+        console.error('loadDashboardData', e);
+    }
+}
+
+function renderCharts(data) {
+    // 事件趋势折线图
+    const trendCtx = document.getElementById('eventTrendChart').getContext('2d');
+    if (eventTrendChart) eventTrendChart.destroy();
+    eventTrendChart = new Chart(trendCtx, {
+        type: 'line',
+        data: {
+            labels: data.hourly.map(d => d.hour),
+            datasets: [
+                {
+                    label: '总事件',
+                    data: data.hourly.map(d => d.events),
+                    borderColor: '#dc3545',
+                    backgroundColor: 'rgba(220,53,69,0.1)',
+                    tension: 0.3, fill: true,
+                },
+                {
+                    label: '规则命中',
+                    data: data.hourly.map(d => d.rule_events),
+                    borderColor: '#0d6efd',
+                    backgroundColor: 'rgba(13,110,253,0.05)',
+                    tension: 0.3,
+                },
+                {
+                    label: '模型检测',
+                    data: data.hourly.map(d => d.dl_events),
+                    borderColor: '#0dcaf0',
+                    backgroundColor: 'rgba(13,202,240,0.05)',
+                    tension: 0.3,
+                },
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'top', labels: { font: { size: 11 } } } },
+            scales: {
+                x: { ticks: { maxTicksLimit: 12, font: { size: 10 } } },
+                y: { beginAtZero: true }
+            }
+        }
+    });
+
+    // 来源饼图
+    const pieCtx = document.getElementById('sourcePieChart').getContext('2d');
+    const pieData = { rule: 0, dl: 0 };
+    data.source_dist.forEach(d => { pieData[d.source] = d.count; });
+    if (sourcePieChart) sourcePieChart.destroy();
+    sourcePieChart = new Chart(pieCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['规则匹配', '深度学习'],
+            datasets: [{
+                data: [pieData.rule, pieData.dl],
+                backgroundColor: ['#0d6efd', '#0dcaf0'],
+                borderWidth: 0,
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { font: { size: 12 } } } },
+        }
+    });
+
+    // 攻击类型柱状图
+    const barCtx = document.getElementById('attackDistChart').getContext('2d');
+    if (attackDistChart) attackDistChart.destroy();
+    const evDist = (data.event_dist && data.event_dist.length)
+        ? data.event_dist
+        : [{ label: '暂无', count: 0 }];
+    attackDistChart = new Chart(barCtx, {
+        type: 'bar',
+        data: {
+            labels: evDist.map(d => (d.label || '').substring(0, 12) || '—'),
+            datasets: [{
+                label: '事件数',
+                data: evDist.map(d => d.count),
+                backgroundColor: evDist.map((_, i) =>
+                    ['#dc3545','#fd7e14','#ffc107','#198754','#0dcaf0','#0d6efd'][i % 6]
+                ),
+                borderRadius: 4,
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true } },
+        }
+    });
+
+    // 协议分布
+    const protoCtx = document.getElementById('protoDistChart').getContext('2d');
+    if (protoDistChart) protoDistChart.destroy();
+    const protoRows = (data.proto_dist && data.proto_dist.length)
+        ? data.proto_dist
+        : [{ proto: '暂无', count: 0 }];
+    protoDistChart = new Chart(protoCtx, {
+        type: 'bar',
+        data: {
+            labels: protoRows.map(d => d.proto || '—'),
+            datasets: [{
+                label: '流数',
+                data: protoRows.map(d => d.count),
+                backgroundColor: ['#0d6efd','#198754','#fd7e14','#6c757d'],
+                borderRadius: 4,
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { x: { beginAtZero: true } },
+        }
+    });
+
+    // 包数趋势（柱状图，对应文档「流量数据可视化」）
+    const ptCtx = document.getElementById('packetTrendChart').getContext('2d');
+    if (packetTrendChart) packetTrendChart.destroy();
+    let totalPackets = 0;
+    const pktData = data.hourly.map(d => {
+        totalPackets += (d.flows || 0);
+        return d.flows || 0;
+    });
+    document.getElementById('totalPackets').textContent = totalPackets.toLocaleString();
+    packetTrendChart = new Chart(ptCtx, {
+        type: 'bar',
+        data: {
+            labels: data.hourly.map(d => d.hour),
+            datasets: [{
+                label: '流数',
+                data: pktData,
+                backgroundColor: 'rgba(13,110,253,0.7)',
+                borderColor: '#0d6efd',
+                borderWidth: 1,
+                borderRadius: 3,
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { ticks: { maxTicksLimit: 12, font: { size: 9 } } },
+                y: { beginAtZero: true }
+            }
+        }
+    });
+
+    // 字节数趋势（折线图，对应文档「流量数据可视化」）
+    const btCtx = document.getElementById('byteTrendChart').getContext('2d');
+    if (byteTrendChart) byteTrendChart.destroy();
+    // 从 hourly_data 中累加 flow_bytes（需后端提供）；若无数据则展示空
+    const byteData = data.hourly.map(d => d.bytes || 0);
+    const totalBytes = byteData.reduce((a, b) => a + b, 0);
+    document.getElementById('totalBytes').textContent = formatBytes(totalBytes);
+    byteTrendChart = new Chart(btCtx, {
+        type: 'line',
+        data: {
+            labels: data.hourly.map(d => d.hour),
+            datasets: [{
+                label: '字节数',
+                data: byteData,
+                borderColor: '#198754',
+                backgroundColor: 'rgba(25,135,84,0.1)',
+                tension: 0.3, fill: true,
+                pointRadius: 2,
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { ticks: { maxTicksLimit: 12, font: { size: 9 } } },
+                y: { beginAtZero: true }
+            }
+        }
+    });
+}
+
+function formatBytes(bytes) {
+    if (bytes === 0) return '0 B';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+}
+
+document.addEventListener('DOMContentLoaded', loadDashboardData);
+</script>
+{% endblock %}

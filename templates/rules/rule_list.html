@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+
+{% block title %}检测规则 - 管理控制{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-gear"></i> 管理控制 - 检测规则</h2>
+    <a href="{% url 'rules:rule_create' %}" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> 新建规则
+    </a>
+</div>
+
+<!-- 过滤栏 -->
+<form method="get" class="filter-bar">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small">严重级别</label>
+            <select name="severity" class="form-select">
+                <option value="">全部</option>
+                <option value="critical" {% if severity_filter == 'critical' %}selected{% endif %}>危急</option>
+                <option value="high" {% if severity_filter == 'high' %}selected{% endif %}>高危</option>
+                <option value="medium" {% if severity_filter == 'medium' %}selected{% endif %}>中危</option>
+                <option value="low" {% if severity_filter == 'low' %}selected{% endif %}>低危</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">状态</label>
+            <select name="enabled" class="form-select">
+                <option value="">全部</option>
+                <option value="1" {% if enabled_filter == '1' %}selected{% endif %}>已启用</option>
+                <option value="0" {% if enabled_filter == '0' %}selected{% endif %}>已禁用</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary w-100">
+                <i class="bi bi-search"></i> 筛选
+            </button>
+        </div>
+        <div class="col-md-2">
+            <a href="{% url 'rules:rule_list' %}" class="btn btn-outline-secondary w-100">
+                <i class="bi bi-arrow-counterclockwise"></i> 重置
+            </a>
+        </div>
+    </div>
+</form>
+
+<div class="card">
+    <div class="card-body p-0">
+        {% if page_obj %}
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th style="width:40px"><input type="checkbox" id="selectAll"></th>
+                        <th>规则名称</th>
+                        <th>匹配类型</th>
+                        <th>优先级</th>
+                        <th>严重级别</th>
+                        <th>命中次数</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rule in page_obj %}
+                    <tr>
+                        <td><input type="checkbox" name="rule_ids" value="{{ rule.id }}"></td>
+                        <td>
+                            <a href="{% url 'rules:rule_detail' rule.id %}">{{ rule.name }}</a>
+                            {% if rule.description %}
+                            <br><small class="text-muted">{{ rule.description|truncatechars:40 }}</small>
+                            {% endif %}
+                        </td>
+                        <td><span class="badge bg-info">{{ rule.get_match_type_display }}</span></td>
+                        <td>{{ rule.priority }}</td>
+                        <td>
+                            <span class="badge bg-{{ rule.get_severity_class }}">{{ rule.get_severity_display }}</span>
+                        </td>
+                        <td>{{ rule.match_count }}</td>
+                        <td>
+                            {% if rule.enabled %}
+                            <span class="badge bg-success">已启用</span>
+                            {% else %}
+                            <span class="badge bg-secondary">已禁用</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'rules:rule_detail' rule.id %}" class="btn btn-sm btn-outline-info">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a href="{% url 'rules:rule_update' rule.id %}" class="btn btn-sm btn-outline-warning">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <a href="{% url 'rules:rule_toggle' rule.id %}" class="btn btn-sm {% if rule.enabled %}btn-outline-secondary{% else %}btn-outline-success{% endif %}">
+                                <i class="bi bi-toggle-on{% if not rule.enabled %}-{% endif %}"></i>
+                            </a>
+                            <a href="{% url 'rules:rule_delete' rule.id %}" class="btn btn-sm btn-outline-danger"
+                               onclick="return confirm('确定要删除该规则吗？')">
+                                <i class="bi bi-trash"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- 分页 -->
+        {% if page_obj.has_other_pages %}
+        <div class="d-flex justify-content-between align-items-center p-3">
+            <span class="text-muted small">共 {{ total }} 条规则</span>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item"><a class="page-link" href="?page=1">«</a></li>
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">‹</a></li>
+                    {% endif %}
+                    <li class="page-item active"><span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+                    {% if page_obj.has_next %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">›</a></li>
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.paginator.num_pages }}">»</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-gear" style="font-size: 3rem;"></i>
+            <p class="mt-2">暂无检测规则，点击上方按钮创建</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if page_obj %}
+<form method="post" action="{% url 'rules:rule_batch_delete' %}" id="batchForm">
+    {% csrf_token %}
+</form>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('selectAll')?.addEventListener('change', function() {
+    document.querySelectorAll('input[name="rule_ids"]').forEach(cb => cb.checked = this.checked);
+});
+</script>
+{% endblock %}
